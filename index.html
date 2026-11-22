@@ -137,6 +137,13 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
 .muted { color: var(--muted); }
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; padding: 1px 6px;
   border-radius: 4px; background: var(--new-soft); color: var(--new); margin-left: 6px; vertical-align: 2px; }
+/* Compact view: one line per event on a laptop (title cut with "…" if it must be) */
+.compact tr.ev td { padding-top: 5px; padding-bottom: 5px; }
+.compact .tline { display: flex; align-items: baseline; min-width: 0; }
+.compact .tline a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.compact .tline > :not(a) { flex: none; }
+.tag { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px;
+  padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
 .empty { padding: 40px 0; text-align: center; color: var(--muted); }
 .totop { display: none; }
 .heart { background: none; border: 0; padding: 0 4px; margin-left: 4px; cursor: pointer; font: inherit;
@@ -163,6 +170,14 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
   tr.ev td.fmt, tr.ev td.price { display: inline; }
   tr.ev td.fmt:not(:empty) { margin-right: 4px; }
   tr.month td { margin-top: 10px; }
+  /* phone, compact: "Tue 24 Nov · 18:30–20:00 · LSE" then the title (which may wrap) */
+  .compact tr.ev { display: flex; flex-wrap: wrap; align-items: baseline; padding: 6px 0; }
+  .compact tr.ev td { width: auto; padding: 0; }
+  .compact tr.ev td.title { order: 1; flex-basis: 100%; margin-top: 1px; }
+  .compact tr.ev td.time::before { content: "\00a0· "; }  /* flex items drop a leading plain space */
+  .compact tr.ev td.instc::before { content: "\00a0· "; color: var(--muted); }
+  .compact .tline a { white-space: normal; }
+  .compact .tline { display: block; }
   /* phone: the filters scroll away, so offer a way back once they're out of sight.
      It sits top right over the locked section title, which keeps room for it. */
   tr.section th { padding-right: 100px; }
@@ -178,7 +193,7 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 935 events · updated Sun 22 Nov 2026, 23:41</p>
+    <p class="sub">Public talks and events, many of them free · 935 events · updated Sun 22 Nov 2026, 23:53</p>
   </header>
   <details class="about" id="about">
     <summary>About</summary>
@@ -205,6 +220,8 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
 <ul>
   <li>Search matches titles, venues, institutions and subjects.</li>
   <li>'Subjects' and 'Audience' are assigned by an AI from each event's title, so a few may be off.</li>
+  <li>Tick 'Compact view' for one line per event; hover over an event to see its venue, format and price.
+    This browser remembers the choice.</li>
   <li>Click &#9825; to save an event, then tick 'Saved only' to see your saves. They're kept in this browser
     only, and iPhones may clear them after a week without a visit.</li>
 </ul>
@@ -279,6 +296,7 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
       <label class="toggle" title="Events you've saved with the heart (kept in this browser only)"><input type="checkbox" id="savedonly"> Saved only <span class="muted" id="saved-n"></span></label>
       <label class="toggle"><input type="checkbox" id="showmulti" checked> Show multi-day events <span class="muted" id="multi-n"></span></label>
       <label class="toggle" title="Services, socials, open days and similar - see About"><input type="checkbox" id="showhidden"> Show hidden events <span class="muted" id="hidden-n"></span></label>
+      <label class="toggle" title="One line per event; hover over an event for its venue, format and price (remembered in this browser)"><input type="checkbox" id="compact"> Compact view</label>
     </span>
   </div>
   <!-- One table per section; each section's title + column headings stay in view while its rows scroll. -->
@@ -347,6 +365,12 @@ window.scrollTo(0, 0);
   try { saved = JSON.parse(localStorage.getItem(SAVE_STORE) || "{}") || {}; } catch (e) { saved = {}; }
   function storeSaved() { try { localStorage.setItem(SAVE_STORE, JSON.stringify(saved)); } catch (e) {} }
   var savedOnly = $("savedonly");
+  // Compact view: one line per event. A per-browser preference, remembered like saves.
+  var COMPACT_STORE = "london-lectures-compact", compact = $("compact");
+  try { compact.checked = localStorage.getItem(COMPACT_STORE) === "1"; } catch (e) {}
+  compact.addEventListener("change", function () {
+    try { localStorage.setItem(COMPACT_STORE, compact.checked ? "1" : "0"); } catch (e) {}
+  });
   function savedCount() { return rows.filter(function (r) { return saved[r.save_key]; }).length; }
 
   // Institutions section: full name (abbreviation), linked to its events page
@@ -494,14 +518,18 @@ window.scrollTo(0, 0);
     $("multi-n").textContent = "(" + boxN.multi + ")"; $("hidden-n").textContent = "(" + boxN.hidden + ")";
     // Two sections: multi-day events first (no month headings - a run can
     // span many months), then one-day events grouped by month.
-    var COLS = [["Date", "c-date"], ["Time", "c-time"], ["Event", "c-title"], ["Institution", "c-inst"],
-                ["Venue", "c-venue"], ["Format", "c-fmt"], ["Price", "c-price"]];
+    // Compact view drops Venue, Format and Price (they go in the row's hover text),
+    // so the Event column is wide enough for nearly every title on one line.
+    var small = compact.checked;
+    sections.classList.toggle("compact", small);
+    var COLS = [["Date", "c-date"], ["Time", "c-time"], ["Event", "c-title"], ["Institution", "c-inst"]];
+    if (!small) COLS = COLS.concat([["Venue", "c-venue"], ["Format", "c-fmt"], ["Price", "c-price"]]);
     var tbody;
     function section(title, n) {  // new table: sticky title + column headings; rows go in tbody
       var t = el("table", "sec"), cg = el("colgroup"), th = el("thead");
       COLS.forEach(function (c) { cg.appendChild(el("col", c[1])); });
       var sr = el("tr", "section"), sc = el("th");
-      sc.colSpan = 7; sc.scope = "colgroup"; sc.appendChild(document.createTextNode(title));
+      sc.colSpan = COLS.length; sc.scope = "colgroup"; sc.appendChild(document.createTextNode(title));
       sc.appendChild(el("span", "n", " · " + n)); sr.appendChild(sc);
       var cr = el("tr", "cols");
       COLS.forEach(function (c) { var h = el("th", "", c[0]); h.scope = "col"; cr.appendChild(h); });
@@ -521,7 +549,7 @@ window.scrollTo(0, 0);
       single.forEach(function (r) {
         var month = r.date.slice(0, 7);
         if (month !== lastMonth) {
-          var mr = el("tr", "month"), mc = el("td", "", monFmt.format(d(r.date))); mc.colSpan = 7; mr.appendChild(mc); tbody.appendChild(mr); lastMonth = month;
+          var mr = el("tr", "month"), mc = el("td", "", monFmt.format(d(r.date))); mc.colSpan = COLS.length; mr.appendChild(mc); tbody.appendChild(mr); lastMonth = month;
         }
         addRow(r);
       });
@@ -541,7 +569,12 @@ window.scrollTo(0, 0);
       tr.appendChild(dc);
       tr.appendChild(el("td", "time", r.time));
       var tt = el("td", "title"), a = el("a", "", r.title); a.href = r.link; a.target = "_blank"; a.rel = "noopener";
-      tt.appendChild(a); if (r.new) tt.appendChild(el("span", "badge", "NEW"));
+      // compact: title, badges and heart on one line; only the title text is cut short ("…")
+      var line = small ? el("div", "tline") : tt;
+      if (small) tt.appendChild(line);
+      line.appendChild(a);
+      if (small && r.mode === "online") line.appendChild(el("span", "tag", "online"));  // no Format column
+      if (r.new) line.appendChild(el("span", "badge", "NEW"));
       var hb = el("button", "heart"); hb.type = "button";
       function paintHeart() {
         var on = !!saved[r.save_key];
@@ -555,15 +588,21 @@ window.scrollTo(0, 0);
         if (saved[r.save_key]) delete saved[r.save_key]; else saved[r.save_key] = r._last;
         storeSaved(); paintHeart(); render();  // updates the "Saved only (N)" count too
       });
-      tt.appendChild(hb);
-      if (r.subjects.length) tt.appendChild(el("span", "subjline", r.subjects.join(" \u00b7 ")));
-      if (r.hidden) tt.appendChild(el("span", "why", "Hidden: " + r.hidden));
+      line.appendChild(hb);
+      if (!small && r.subjects.length) tt.appendChild(el("span", "subjline", r.subjects.join(" \u00b7 ")));
+      if (!small && r.hidden) tt.appendChild(el("span", "why", "Hidden: " + r.hidden));
       tr.appendChild(tt);
-      var it = el("td"), is = el("span", "inst", r.inst_short); is.title = r.institution;
+      var it = el("td", "instc"), is = el("span", "inst", r.inst_short); is.title = r.institution;
       it.appendChild(is); tr.appendChild(it);
-      tr.appendChild(el("td", "where muted", r.venue));
-      tr.appendChild(el("td", "fmt muted", r.mode));
-      tr.appendChild(el("td", "price muted", r.free));
+      if (small) {  // the dropped details, on hover
+        tr.title = [r.title, r.venue && "Venue: " + r.venue, r.mode && "Format: " + r.mode, r.free && "Price: " + r.free,
+                    r.subjects.length && "Subjects: " + r.subjects.join(", "), r.hidden && "Hidden: " + r.hidden]
+          .filter(Boolean).join("\n");
+      } else {
+        tr.appendChild(el("td", "where muted", r.venue));
+        tr.appendChild(el("td", "fmt muted", r.mode));
+        tr.appendChild(el("td", "price muted", r.free));
+      }
       tbody.appendChild(tr); shown++;
     }
     sections.replaceChildren(frag);
@@ -666,7 +705,7 @@ window.scrollTo(0, 0);
     panels.forEach(function (p) { if (!p[1].hidden) { openPanel(p[0], p[1], false); p[0].focus(); } });
   });
 
-  [q, newonly, savedOnly, showMulti, showHidden].forEach(function (c) { if (c) c.addEventListener("input", render); });
+  [q, newonly, savedOnly, showMulti, showHidden, compact].forEach(function (c) { if (c) c.addEventListener("input", render); });
   [from, to].forEach(function (c) { c.addEventListener("input", function () { setWhen(null); render(); }); });
   $("reset").addEventListener("click", function () { resetRange(); render(); });
   render();
