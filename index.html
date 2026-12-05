@@ -193,7 +193,7 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 756 events · updated Sat 05 Dec 2026, 10:10</p>
+    <p class="sub">Public talks and events, many of them free · 756 events · updated Sat 05 Dec 2026, 14:26</p>
   </header>
   <details class="about" id="about">
     <summary>About</summary>
@@ -337,6 +337,7 @@ window.scrollTo(0, 0);
   var dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
   var monFmt =new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
   function d(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  var WEB = /^https?:\/\//i;  // only web links (render.py checks too)
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 
   // Institution toggles: all on to start; click to switch one on/off; "All" turns every one on,
@@ -383,7 +384,7 @@ window.scrollTo(0, 0);
   var al = $("about-sources");
   $("insts-list").querySelector("summary").textContent = "Institutions (" + DATA.sources.length + ")";
   DATA.sources.forEach(function (s) {
-    var li = el("li"), a = el("a", "", s.name); a.href = s.url; a.target = "_blank"; a.rel = "noopener";
+    var li = el("li"), a = el("a", "", s.name); if (WEB.test(s.url)) a.href = s.url; a.target = "_blank"; a.rel = "noopener";
     li.appendChild(a); if (s.short !== s.name) li.appendChild(document.createTextNode(" (" + s.short + ")"));
     al.appendChild(li);
   });
@@ -588,7 +589,7 @@ window.scrollTo(0, 0);
       }
       tr.appendChild(dc);
       tr.appendChild(el("td", "time", r.time));
-      var tt = el("td", "title"), a = el("a", "", r.title); a.href = r.link; a.target = "_blank"; a.rel = "noopener";
+      var tt = el("td", "title"), a = el("a", "", r.title); if (WEB.test(r.link)) a.href = r.link; a.target = "_blank"; a.rel = "noopener";
       // compact: title, badges and heart on one line; only the title text is cut short ("…")
       var line = small ? el("div", "tline") : tt;
       if (small) tt.appendChild(line);
