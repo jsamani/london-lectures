@@ -69,8 +69,16 @@ details.filters .fsum { color: var(--text); font-variant-numeric: tabular-nums; 
 .aud-list .n { padding-left: 18px; font-size: .8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 .controls input[type=search] { flex: 1 1 auto; min-width: 0; }
 /* Institutions: a drop-down like Subjects (replaced 3 rows of chips, 8 Dec 2026) */
-/* top-aligned beside Subjects (it's one button, shorter than the column next to it) */
-.controls .box.insts { align-self: flex-start; }
+/* The filter column (Subjects, Audience, Institutions) and Group by run the full
+   height of the Dates/Time column (user: tops and bottoms aligned), the spare
+   height shared out between the boxes / chips. Tightened just enough that they
+   never make the bar taller than Dates/Time does. */
+.controls .filtcol, .controls .box.groupby { align-self: stretch; }
+.filtcol { justify-content: space-between; gap: 4px; }
+.controls .filtcol .box { padding: 0 8px 6px; }
+.controls .filtcol .subj-btn { padding-top: 4px; padding-bottom: 4px; }
+.controls .box.groupby { display: flex; flex-direction: column; }
+.groupnote { margin: 8px 0 0; font-size: .85rem; color: var(--muted); }
 .inst-panel { width: max-content; max-width: calc(100vw - 16px); }
 .inst-list { display: flex; flex-direction: column; }
 .inst-row { display: flex; align-items: baseline; gap: 14px; padding: 2px 0; }
@@ -196,13 +204,17 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
     background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
     padding: 9px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
 }
+/* Group by: four chips in a column, a little tighter than elsewhere so the
+   column is no taller than Dates/Time (keeps the bar at its height) */
+.controls .groupby .aud-list { gap: 4px; flex: 1; justify-content: space-between; }
+.controls .groupby .chip { padding-top: 3px; padding-bottom: 3px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 742 events · updated Tue 08 Dec 2026, 15:32</p>
+    <p class="sub">Public talks and events, many of them free · 742 events · updated Tue 08 Dec 2026, 18:00</p>
   </header>
   <details class="about" id="about">
     <summary>About</summary>
@@ -265,8 +277,9 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
       <input type="search" id="q" placeholder="Search titles, venues, institutions…" aria-label="Search">
       <span class="count" id="count"></span>
     </div>
-    <!-- Subjects and Audience: two drop-down boxes, one above the other -->
-    <div class="boxcol">
+    <!-- The three filter drop-downs in one column (Subjects, Audience, Institutions),
+         then Group by on its own: it arranges the table rather than filtering it -->
+    <div class="boxcol filtcol">
     <fieldset class="box subj" id="subj-box" hidden>
       <legend>Subjects</legend>
       <button type="button" class="subj-btn" id="subj-btn" aria-expanded="false" aria-controls="subj-panel">All &#9662;</button>
@@ -286,7 +299,6 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
         <div class="aud-list" id="aud-list"></div>
       </div>
     </fieldset>
-    </div>
     <fieldset class="box subj insts" id="inst-box">
       <legend>Institutions</legend>
       <button type="button" class="subj-btn" id="inst-btn" aria-expanded="false" aria-controls="inst-panel">All &#9662;</button>
@@ -297,6 +309,16 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
           <button type="button" class="chip all" id="inst-none" title="Untick every institution, then pick the ones you want">None</button>
           <button type="button" id="inst-done">Done</button>
         </div>
+      </div>
+    </fieldset>
+    </div>
+    <fieldset class="box groupby">
+      <legend>Group by</legend>
+      <div class="aud-list" id="groupby" role="group" aria-label="Group the table by">
+        <button type="button" class="chip" data-group="none" title="Multi-day events first, then one-day events by month">None</button>
+        <button type="button" class="chip" data-group="subj">Subject</button>
+        <button type="button" class="chip" data-group="aud">Audience</button>
+        <button type="button" class="chip" data-group="inst">Institution</button>
       </div>
     </fieldset>
     <!-- Dates and Time: two boxes, one above the other -->
@@ -409,6 +431,22 @@ window.scrollTo(0, 0);
   function storeSaved() { try { localStorage.setItem(SAVE_STORE, JSON.stringify(saved)); } catch (e) {} }
   var savedOnly = $("savedonly");
   // Compact view: one line per event. A per-browser preference, remembered like saves.
+  // Group by: Date (default: multi-day section, then one-day events by month) or
+  // one section per Institution / Subject / Audience, each in date order.
+  // Remembered in this browser, like Compact view.
+  // Chips, one always on (like radio buttons). "None" = the original layout.
+  var GROUP_STORE = "london-lectures-groupby", groupChips = [].slice.call($("groupby").querySelectorAll(".chip"));
+  var groupBy = "none";
+  try { var g0 = localStorage.getItem(GROUP_STORE); if (groupChips.some(function (c) { return c.dataset.group === g0; })) groupBy = g0; } catch (e) {}
+  function paintGroup() { groupChips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.group === groupBy)); }); }
+  paintGroup();
+  groupChips.forEach(function (c) {
+    c.addEventListener("click", function () {
+      groupBy = c.dataset.group; paintGroup();
+      try { localStorage.setItem(GROUP_STORE, groupBy); } catch (e) {}
+      render();
+    });
+  });
   var COMPACT_STORE = "london-lectures-compact", compact = $("compact");
   try { compact.checked = localStorage.getItem(COMPACT_STORE) === "1"; } catch (e) {}
   compact.addEventListener("change", function () {
@@ -541,7 +579,7 @@ window.scrollTo(0, 0);
     var noAud = !AUD.some(function (g) { return chosenAud[g[0]]; }), audFacet = {};
     var lo = from.value || "0000-00-00", hi = to.value || "9999-12-31";
     var words = term ? term.split(/\s+/) : [];
-    var frag = document.createDocumentFragment(), shown = 0, lastMonth = "";
+    var frag = document.createDocumentFragment(), shown = 0, lastMonth = "", shownOverride = -1;
     var multi = [], single = [], facet = {}, instFacet = {};
     // Counts beside the checkboxes: how many events would show with that box ticked,
     // given every other filter - e.g. "New only (5)" = new events among the rest.
@@ -599,11 +637,13 @@ window.scrollTo(0, 0);
     multi.sort(function (a, b) {
       return a._last < b._last ? -1 : a._last > b._last ? 1 : a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
     });
-    if (showMulti.checked && multi.length) {
+    var grouped = groupBy !== "none";
+    if (grouped) groupedSections();
+    if (!grouped && showMulti.checked && multi.length) {
       section("Multi-day exhibitions and events", multi.length);
       multi.forEach(function (r) { addRow(r); });
     }
-    if (single.length) {
+    if (!grouped && single.length) {
       section("Lectures and other one-day events", single.length);
       single.forEach(function (r) {
         var month = r.date.slice(0, 7);
@@ -612,6 +652,46 @@ window.scrollTo(0, 0);
         }
         addRow(r);
       });
+    }
+    // Grouped: one section per institution / subject / audience, in date order;
+    // a multi-day event already running sorts as if it starts today. Subjects:
+    // an event is listed under each of its subjects (user, 8 Dec 2026).
+    // Section order: institutions and subjects alphabetical (subject-not-clear
+    // last), audiences as in the Audience box. No month headings, so dates show the year.
+    function groupedSections() {
+      var pool = multi.concat(single), by = groupBy, buckets = {}, order = [], label = {};
+      function put(k, r) { (buckets[k] = buckets[k] || []).push(r); }
+      pool.forEach(function (r) {
+        if (by === "inst") put(r.inst_id, r);
+        else if (by === "aud") put(r.audience, r);
+        else if (r.subjects.length) r.subjects.forEach(function (s) { put(s, r); });
+        else put(UNTAGGED, r);
+      });
+      if (by === "inst") {
+        DATA.institutions.forEach(function (i) { order.push(i.id); label[i.id] = i.name; });
+      } else if (by === "aud") {
+        AUD.forEach(function (g) { order.push(g[0]); label[g[0]] = g[1]; });
+      } else {
+        order = Object.keys(buckets).filter(function (k) { return k !== UNTAGGED; })
+          .sort(function (a, b) { return a.localeCompare(b); });
+        order.forEach(function (k) { label[k] = k; });
+        order.push(UNTAGGED); label[UNTAGGED] = "Subject not clear from title";
+        if (pool.some(function (r) { return r.subjects.length > 1; }))
+          frag.appendChild(el("p", "groupnote", "Events with more than one subject are listed under each of them."));
+      }
+      function eff(r) { return r.end_date && r.date < today ? today : r.date; }
+      order.forEach(function (k) {
+        var list = buckets[k];
+        if (!list || !list.length) return;
+        list.sort(function (a, b) {
+          var x = eff(a), y = eff(b);
+          return x < y ? -1 : x > y ? 1 : (a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1
+            : a.title < b.title ? -1 : a.title > b.title ? 1 : 0;
+        });
+        section(label[k], list.length);
+        list.forEach(function (r) { addRow(r); });
+      });
+      shownOverride = pool.length;  // an event under two subjects still counts once
     }
     function addRow(r) {
       var dt = d(r.date);
@@ -623,7 +703,7 @@ window.scrollTo(0, 0);
         var ed = d(r.end_date);
         dc.appendChild(el("span", "to", " " + dayFmt.format(ed) + " " + ed.getFullYear()));
       } else {
-        dc.textContent = dayFmt.format(dt);
+        dc.textContent = dayFmt.format(dt) + (grouped ? " " + dt.getFullYear() : "");
       }
       tr.appendChild(dc);
       tr.appendChild(el("td", "time", r.time));
@@ -665,6 +745,7 @@ window.scrollTo(0, 0);
       tbody.appendChild(tr); shown++;
     }
     sections.replaceChildren(frag);
+    if (shownOverride >= 0) shown = shownOverride;
     Object.keys(subjN).forEach(function (s) { subjN[s].textContent = String(facet[s] || 0); });
     Object.keys(audN).forEach(function (g) { audN[g].textContent = String(audFacet[g] || 0); });
     Object.keys(instN).forEach(function (i) { instN[i].textContent = String(instFacet[i] || 0); });
@@ -705,6 +786,7 @@ window.scrollTo(0, 0);
     if (savedOnly.checked) parts.push("Saved only");
     if (!showMulti.checked) parts.push("No multi-day");
     if (showHidden.checked) parts.push("Showing hidden");
+    if (groupBy !== "none") parts.push("Grouped by " + groupChips.filter(function (c) { return c.dataset.group === groupBy; })[0].textContent);
     fsum.textContent = ": " + (parts.length ? parts.join(" · ") : "default choices") + " · " + $("count").textContent;
   }
 
@@ -728,7 +810,8 @@ window.scrollTo(0, 0);
     // counts are filled in by render(), from the events passing the other filters
     DATA.groups.forEach(function (g, gi) {
       var box = el("div"); box.appendChild(el("h4", "", g.name));
-      g.subjects.forEach(function (s) { subjTick(s, 0, box); });
+      g.subjects.slice().sort(function (a, b) { return a.localeCompare(b); })
+        .forEach(function (s) { subjTick(s, 0, box); });
       if (gi === DATA.groups.length - 1) {  // set apart from the last group's subjects
         var sep = el("div", "untagged"); subjTick(UNTAGGED, 0, sep); box.appendChild(sep);
       }
