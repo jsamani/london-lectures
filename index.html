@@ -12,16 +12,11 @@
   --warn: #8a5a00; --warn-soft: #fbefd5; --err: #a1261b; --err-soft: #f9e0dd;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #161614; --surface: #1f1f1c; --text: #ecebe6; --muted: #a3a199;
     --line: #34332f; --accent: #f0a27a; --accent-soft: #3a2619; --new: #7fd6a4; --new-soft: #183526;
     --warn: #f1c46b; --warn-soft: #3a2e14; --err: #f29a90; --err-soft: #3d1c18;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #161614; --surface: #1f1f1c; --text: #ecebe6; --muted: #a3a199;
-  --line: #34332f; --accent: #f0a27a; --accent-soft: #3a2619; --new: #7fd6a4; --new-soft: #183526;
-  --warn: #f1c46b; --warn-soft: #3a2e14; --err: #f29a90; --err-soft: #3d1c18;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -37,18 +32,23 @@ details.filters summary { cursor: pointer; padding: 3px 0; color: var(--muted); 
 details.filters .ftitle { font-weight: 600; color: var(--accent); }
 details.filters .fsum { color: var(--text); font-variant-numeric: tabular-nums; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 0 0 10px; }
-.controls input[type=search], .controls select, .controls input[type=date], .controls button {
+.controls input[type=search], .controls input[type=date], .controls button {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
   border-radius: 6px; padding: 7px 10px; }
 /* search box with the "x of y" count on its right, full width */
 .searchrow { flex: 1 1 100%; display: flex; gap: 12px; align-items: center; min-width: 0; position: relative; }
-/* Subjects filter: a box (left of Institutions) whose button opens a panel of grouped checkboxes */
-.controls .box.subj { position: relative; }
+.controls input[type=search] { flex: 1 1 auto; min-width: 0; }
+
+/* Drop-downs (Subjects, Audience, Institutions): a box whose button opens a panel */
+.controls .box.dd { position: relative; }
 /* always coloured, even on 'All', so it reads as a button (users missed it when it was plain) */
-.controls .subj-btn { white-space: nowrap; background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
-.subj-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: min(680px, calc(100vw - 32px));
+.controls .dd-btn { white-space: nowrap; background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.dd-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: min(680px, calc(100vw - 32px));
   max-height: min(70vh, 560px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 12px 14px; }
+.dd-foot { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.dd-foot .done { margin-left: auto; }
+/* Subjects panel: grouped checkboxes */
 .subj-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; }
 .subj-groups h4 { margin: 0 0 4px; font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 /* name and count in one inline span, so a two-line name has its count right after its last word */
@@ -56,29 +56,13 @@ details.filters .fsum { color: var(--text); font-variant-numeric: tabular-nums; 
 .subj-groups .n { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .subj-groups .nowrap { white-space: nowrap; }
 .subj-groups .untagged { margin-top: 14px; }
-.subj-foot { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
-.subj-foot #subj-done { margin-left: auto; }
-.subjline { display: block; font-size: .8rem; color: var(--muted); }
-/* Audience: same drop-down as Subjects, under it; four chips in a column, equal
-   width, name left and count right */
-.boxcol { display: flex; flex-direction: column; gap: 6px; }
+/* Audience panel: four chips in a column, equal width, name left and count right */
 .controls #aud-btn { padding-left: 8px; padding-right: 8px; }  /* keeps "All but Specialist" within the space */
 .aud-panel { width: max-content; max-width: calc(100vw - 32px); }
-.aud-list { display: flex; flex-direction: column; gap: 6px; }
-.controls .aud-list .chip { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
-.aud-list .n { padding-left: 18px; font-size: .8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
-.controls input[type=search] { flex: 1 1 auto; min-width: 0; }
-/* Institutions: a drop-down like Subjects (replaced 3 rows of chips, 8 Dec 2026) */
-/* The filter column (Subjects, Audience, Institutions) and Group by run the full
-   height of the Dates/Time column (user: tops and bottoms aligned), the spare
-   height shared out between the boxes / chips. Tightened just enough that they
-   never make the bar taller than Dates/Time does. */
-.controls .filtcol, .controls .box.groupby { align-self: stretch; }
-.filtcol { justify-content: space-between; gap: 4px; }
-.controls .filtcol .box { padding: 0 8px 6px; }
-.controls .filtcol .subj-btn { padding-top: 4px; padding-bottom: 4px; }
-.controls .box.groupby { display: flex; flex-direction: column; }
-.groupnote { margin: 8px 0 0; font-size: .85rem; color: var(--muted); }
+.chipcol { display: flex; flex-direction: column; gap: 6px; }
+.controls .chipcol .chip { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
+.chipcol .n { padding-left: 18px; font-size: .8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* Institutions panel: one row per institution, with its count and an "only" link */
 .inst-panel { width: max-content; max-width: calc(100vw - 16px); }
 .inst-list { display: flex; flex-direction: column; }
 .inst-row { display: flex; align-items: baseline; gap: 14px; padding: 2px 0; }
@@ -86,6 +70,21 @@ details.filters .fsum { color: var(--text); font-variant-numeric: tabular-nums; 
 .inst-row .n { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; padding-left: 4px; }
 .controls .inst-row .only { border: 0; background: none; padding: 0 2px; font-size: .8rem; color: var(--accent);
   text-decoration: underline; }
+
+/* Layout: boxes stacked in columns. The filter column (Subjects, Audience,
+   Institutions) and Group by run the full height of the Dates/Time column (user:
+   tops and bottoms aligned), the spare height shared out between the boxes /
+   chips - tightened just enough never to make the bar taller than Dates/Time. */
+.boxcol { display: flex; flex-direction: column; gap: 6px; }
+.controls .filtcol, .controls .box.groupby { align-self: stretch; }
+.filtcol { justify-content: space-between; gap: 4px; }
+.controls .filtcol .box { padding: 0 8px 6px; }
+.controls .filtcol .dd-btn { padding-top: 4px; padding-bottom: 4px; }
+/* Group by: four chips in a column, spread over the box's height */
+.controls .box.groupby { display: flex; flex-direction: column; }
+.controls .groupby .chipcol { gap: 4px; flex: 1; justify-content: space-between; }
+.controls .groupby .chip { padding-top: 3px; padding-bottom: 3px; }
+.groupnote { margin: 8px 0 0; font-size: .85rem; color: var(--muted); }
 .controls .box { margin: 0; padding: 4px 10px 8px; min-width: 0; border: 1px solid var(--line);
   border-radius: 8px; background: var(--surface); }
 .controls .box legend { padding: 0 4px; font-size: .72rem; font-weight: 600; letter-spacing: .05em;
@@ -149,7 +148,7 @@ td.date .to { display: block; color: var(--muted); }
 td.time { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 td.title a { color: var(--text); text-decoration: none; font-weight: 500; }
 td.title a:hover { color: var(--accent); text-decoration: underline; }
-.extra { display: block; color: var(--muted); font-size: .85rem; }
+.subjline { display: block; font-size: .8rem; color: var(--muted); }
 .inst { color: var(--accent); white-space: nowrap; }
 .muted { color: var(--muted); }
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; padding: 1px 6px;
@@ -203,18 +202,13 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
     font: 600 .9rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--accent);
     background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
     padding: 9px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
-}
-/* Group by: four chips in a column, a little tighter than elsewhere so the
-   column is no taller than Dates/Time (keeps the bar at its height) */
-.controls .groupby .aud-list { gap: 4px; flex: 1; justify-content: space-between; }
-.controls .groupby .chip { padding-top: 3px; padding-bottom: 3px; }
-</style>
+}</style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 742 events · updated Tue 08 Dec 2026, 18:00</p>
+    <p class="sub">Public talks and events, many of them free · 742 events · updated Tue 08 Dec 2026, 19:34</p>
   </header>
   <details class="about" id="about">
     <summary>About</summary>
@@ -280,41 +274,41 @@ td.title a:hover { color: var(--accent); text-decoration: underline; }
     <!-- The three filter drop-downs in one column (Subjects, Audience, Institutions),
          then Group by on its own: it arranges the table rather than filtering it -->
     <div class="boxcol filtcol">
-    <fieldset class="box subj" id="subj-box" hidden>
+    <fieldset class="box dd" id="subj-box" hidden>
       <legend>Subjects</legend>
-      <button type="button" class="subj-btn" id="subj-btn" aria-expanded="false" aria-controls="subj-panel">All &#9662;</button>
-      <div class="subj-panel" id="subj-panel" role="group" aria-label="Subjects" hidden>
+      <button type="button" class="dd-btn" id="subj-btn" aria-expanded="false" aria-controls="subj-panel">All &#9662;</button>
+      <div class="dd-panel" id="subj-panel" role="group" aria-label="Subjects" hidden>
         <div class="subj-groups" id="subj-groups"></div>
-        <div class="subj-foot">
+        <div class="dd-foot">
           <button type="button" class="chip all" id="subj-all" title="Tick every subject">All</button>
           <button type="button" class="chip all" id="subj-none" title="Untick every subject, then pick the ones you want">None</button>
-          <button type="button" id="subj-done">Done</button>
+          <button type="button" class="done" id="subj-done">Done</button>
         </div>
       </div>
     </fieldset>
-    <fieldset class="box subj aud" id="aud-box">
+    <fieldset class="box dd aud" id="aud-box">
       <legend>Audience</legend>
-      <button type="button" class="subj-btn" id="aud-btn" aria-expanded="false" aria-controls="aud-panel">General &#9662;</button>
-      <div class="subj-panel aud-panel" id="aud-panel" role="group" aria-label="Audience" hidden>
-        <div class="aud-list" id="aud-list"></div>
+      <button type="button" class="dd-btn" id="aud-btn" aria-expanded="false" aria-controls="aud-panel">General &#9662;</button>
+      <div class="dd-panel aud-panel" id="aud-panel" role="group" aria-label="Audience" hidden>
+        <div class="chipcol" id="aud-list"></div>
       </div>
     </fieldset>
-    <fieldset class="box subj insts" id="inst-box">
+    <fieldset class="box dd insts" id="inst-box">
       <legend>Institutions</legend>
-      <button type="button" class="subj-btn" id="inst-btn" aria-expanded="false" aria-controls="inst-panel">All &#9662;</button>
-      <div class="subj-panel inst-panel" id="inst-panel" role="group" aria-label="Institutions" hidden>
+      <button type="button" class="dd-btn" id="inst-btn" aria-expanded="false" aria-controls="inst-panel">All &#9662;</button>
+      <div class="dd-panel inst-panel" id="inst-panel" role="group" aria-label="Institutions" hidden>
         <div class="inst-list" id="inst"></div>
-        <div class="subj-foot">
+        <div class="dd-foot">
           <button type="button" class="chip all" id="inst-all" title="Tick every institution">All</button>
           <button type="button" class="chip all" id="inst-none" title="Untick every institution, then pick the ones you want">None</button>
-          <button type="button" id="inst-done">Done</button>
+          <button type="button" class="done" id="inst-done">Done</button>
         </div>
       </div>
     </fieldset>
     </div>
     <fieldset class="box groupby">
       <legend>Group by</legend>
-      <div class="aud-list" id="groupby" role="group" aria-label="Group the table by">
+      <div class="chipcol" id="groupby" role="group" aria-label="Group the table by">
         <button type="button" class="chip" data-group="none" title="Multi-day events first, then one-day events by month">None</button>
         <button type="button" class="chip" data-group="subj">Subject</button>
         <button type="button" class="chip" data-group="aud">Audience</button>
@@ -368,9 +362,7 @@ window.scrollTo(0, 0);
   var DATA = JSON.parse(document.getElementById("data").textContent);
   var rows = DATA.rows;
   var $ = function (id) { return document.getElementById(id); };
-  var sel = $("inst"), q = $("q"), newonly = $("newonly"), sections = $("sections");
-  // Section headings stick just below the (sticky) filter bar, whose height
-  // changes as it wraps - keep --stick equal to it.
+  var q = $("q"), newonly = $("newonly"), sections = $("sections");
   // The filter bar folds away like About; open or folded is remembered in this browser.
   var controls = $("filters"), FILTERS_STORE = "london-lectures-filters";
   try { if (localStorage.getItem(FILTERS_STORE) === "folded") controls.open = false; } catch (e) {}
@@ -378,6 +370,8 @@ window.scrollTo(0, 0);
     try { localStorage.setItem(FILTERS_STORE, controls.open ? "open" : "folded"); } catch (e) {}
     paintSummary();
   });
+  // Section headings stick just below the (sticky) filter bar, whose height
+  // changes as it wraps or folds - keep --stick equal to it.
   function setStick() { document.documentElement.style.setProperty("--stick", controls.offsetHeight + "px"); }
   setStick();
   if (window.ResizeObserver) new ResizeObserver(setStick).observe(controls); else window.addEventListener("resize", setStick);
@@ -412,7 +406,7 @@ window.scrollTo(0, 0);
     lab.appendChild(cb); lab.appendChild(el("span", "", i.name + " ")); lab.lastChild.appendChild(instN[i.id]);
     var only = el("button", "only", "only"); only.type = "button"; only.title = "Show only " + i.name;
     only.addEventListener("click", function () { setInst(function (o) { return o.id === i.id; }); });
-    row.appendChild(lab); row.appendChild(only); sel.appendChild(row);
+    row.appendChild(lab); row.appendChild(only); $("inst").appendChild(row);
     instBoxes[i.id] = cb;
   });
   function paintInstBtn() {
@@ -422,6 +416,7 @@ window.scrollTo(0, 0);
   }
   $("inst-all").addEventListener("click", function () { setInst(function () { return true; }); });
   $("inst-none").addEventListener("click", function () { setInst(function () { return false; }); });
+  $("inst-done").addEventListener("click", function () { openPanel(instBtn, instPanel, false); });
 
   // Saved events: kept in this browser's localStorage as {save_key: last day}.
   // Per device/browser; may be cleared by the browser (private windows, cleared
@@ -430,11 +425,11 @@ window.scrollTo(0, 0);
   try { saved = JSON.parse(localStorage.getItem(SAVE_STORE) || "{}") || {}; } catch (e) { saved = {}; }
   function storeSaved() { try { localStorage.setItem(SAVE_STORE, JSON.stringify(saved)); } catch (e) {} }
   var savedOnly = $("savedonly");
-  // Compact view: one line per event. A per-browser preference, remembered like saves.
-  // Group by: Date (default: multi-day section, then one-day events by month) or
-  // one section per Institution / Subject / Audience, each in date order.
-  // Remembered in this browser, like Compact view.
-  // Chips, one always on (like radio buttons). "None" = the original layout.
+  function savedCount() { return rows.filter(function (r) { return saved[r.save_key]; }).length; }
+
+  // Group by: None (multi-day section, then one-day events by month) or one
+  // section per Subject / Audience / Institution, each in date order. Chips, one
+  // always on (like radio buttons); the choice is remembered in this browser.
   var GROUP_STORE = "london-lectures-groupby", groupChips = [].slice.call($("groupby").querySelectorAll(".chip"));
   var groupBy = "none";
   try { var g0 = localStorage.getItem(GROUP_STORE); if (groupChips.some(function (c) { return c.dataset.group === g0; })) groupBy = g0; } catch (e) {}
@@ -447,12 +442,12 @@ window.scrollTo(0, 0);
       render();
     });
   });
+  // Compact view: one line per event; remembered in this browser.
   var COMPACT_STORE = "london-lectures-compact", compact = $("compact");
   try { compact.checked = localStorage.getItem(COMPACT_STORE) === "1"; } catch (e) {}
   compact.addEventListener("change", function () {
     try { localStorage.setItem(COMPACT_STORE, compact.checked ? "1" : "0"); } catch (e) {}
   });
-  function savedCount() { return rows.filter(function (r) { return saved[r.save_key]; }).length; }
 
   // Institutions section: full name (abbreviation), linked to its events page
   var al = $("about-sources");
@@ -468,7 +463,7 @@ window.scrollTo(0, 0);
   var AUD = [["general", "General", "Gen", "General"], ["some", "Some background", "Some", "Some"],
              ["specialist", "Specialist", "Spec", "Specialist"], ["seminar", "Seminars", "Sem", "Seminars"]];
 
-  // Source status: a table of institutions in chip order (by short name), then
+  // Source status: a table of institutions (by short name), then
   // other checks (e.g. AI tagging) as lines underneath. Each event is counted
   // once: in Hidden, or else in its audience group, so the columns add up to Events.
   var bad = 0, audBy = {};
@@ -584,32 +579,37 @@ window.scrollTo(0, 0);
     // Counts beside the checkboxes: how many events would show with that box ticked,
     // given every other filter - e.g. "New only (5)" = new events among the rest.
     var boxN = { "new": 0, saved: 0, multi: 0, hidden: 0 };
+    var ok;  // this event's result for each filter with a count (set per event below)
+    function passes(except) { for (var k in ok) if (k !== except && !ok[k]) return false; return true; }
     rows.forEach(function (r) {
       if (lo > hi || r.date > hi || r._last < lo) return;  // overlaps the range at all -> shown
       if (weekendsOnly && !onWeekend(r, lo, hi)) return;
       if (tod && r._tod !== tod) return;
-      var instOk = !!chosen[r.inst_id];
       for (var i = 0; i < words.length; i++) if (r._hay.indexOf(words[i]) < 0) return;
-      // shown if any of its subjects is ticked (events with none: the "Subject not clear" tick)
-      var subjOk = !subjOn || (r.subjects.length ? r.subjects.some(function (s) { return chosenSubj[s]; }) : !!chosenSubj[UNTAGGED]);
-      var newOk = !onlyNew || !!r.new, savedOk = !savedOnly.checked || !!saved[r.save_key];
-      var multiOk = showMulti.checked || !r.end_date, hiddenOk = !r.hidden || showHidden.checked;
-      var audOk = !!chosenAud[r.audience];
-      if (subjOk && newOk && savedOk && multiOk && hiddenOk && audOk) instFacet[r.inst_id] = (instFacet[r.inst_id] || 0) + 1;
-      if (!instOk) return;
-      if (r.new && subjOk && savedOk && multiOk && hiddenOk && audOk) boxN["new"]++;
-      if (saved[r.save_key] && subjOk && newOk && multiOk && hiddenOk && audOk) boxN.saved++;
-      if (r.end_date && subjOk && newOk && savedOk && hiddenOk && audOk) boxN.multi++;
-      if (r.hidden && subjOk && newOk && savedOk && multiOk && audOk) boxN.hidden++;
-      // Audience panel counts: events passing every filter except Audience
-      if (subjOk && newOk && savedOk && multiOk && hiddenOk) audFacet[r.audience] = (audFacet[r.audience] || 0) + 1;
-      // Subjects panel counts: events passing every filter except Subjects
-      if (newOk && savedOk && multiOk && hiddenOk && audOk) {
+      // The filters with a count beside them. An event shows if it passes all of
+      // them; each count is "would show if that one filter were switched on/off",
+      // i.e. passes all the others. (A new filter with a count goes here.)
+      ok = {
+        inst: !!chosen[r.inst_id],
+        // any of its subjects ticked (events with none: the "Subject not clear" tick)
+        subj: !subjOn || (r.subjects.length ? r.subjects.some(function (s) { return chosenSubj[s]; }) : !!chosenSubj[UNTAGGED]),
+        aud: !!chosenAud[r.audience],
+        "new": !onlyNew || !!r.new,
+        saved: !savedOnly.checked || !!saved[r.save_key],
+        multi: showMulti.checked || !r.end_date,
+        hidden: !r.hidden || showHidden.checked
+      };
+      if (passes("inst")) instFacet[r.inst_id] = (instFacet[r.inst_id] || 0) + 1;
+      if (passes("aud")) audFacet[r.audience] = (audFacet[r.audience] || 0) + 1;
+      if (passes("subj")) {
         if (r.subjects.length) r.subjects.forEach(function (s) { facet[s] = (facet[s] || 0) + 1; });
         else facet[UNTAGGED] = (facet[UNTAGGED] || 0) + 1;
       }
-      if (!(subjOk && newOk && savedOk && multiOk && hiddenOk && audOk)) return;
-      (r.end_date ? multi : single).push(r);
+      if (r.new && passes("new")) boxN["new"]++;
+      if (saved[r.save_key] && passes("saved")) boxN.saved++;
+      if (r.end_date && passes("multi")) boxN.multi++;
+      if (r.hidden && passes("hidden")) boxN.hidden++;
+      if (passes()) (r.end_date ? multi : single).push(r);
     });
     $("new-n").textContent = "(" + boxN["new"] + ")"; $("saved-n").textContent = "(" + boxN.saved + ")";
     $("multi-n").textContent = "(" + boxN.multi + ")"; $("hidden-n").textContent = "(" + boxN.hidden + ")";
@@ -659,12 +659,17 @@ window.scrollTo(0, 0);
     // Section order: institutions and subjects alphabetical (subject-not-clear
     // last), audiences as in the Audience box. No month headings, so dates show the year.
     function groupedSections() {
-      var pool = multi.concat(single), by = groupBy, buckets = {}, order = [], label = {};
+      var pool = multi.concat(single), by = groupBy, buckets = {}, order = [], label = {}, repeated = false;
       function put(k, r) { (buckets[k] = buckets[k] || []).push(r); }
       pool.forEach(function (r) {
         if (by === "inst") put(r.inst_id, r);
         else if (by === "aud") put(r.audience, r);
-        else if (r.subjects.length) r.subjects.forEach(function (s) { put(s, r); });
+        // only under subjects that are ticked (an event passes Subjects if any one is)
+        else if (r.subjects.length) {
+          var under = r.subjects.filter(function (s) { return !subjOn || chosenSubj[s]; });
+          under.forEach(function (s) { put(s, r); });
+          if (under.length > 1) repeated = true;
+        }
         else put(UNTAGGED, r);
       });
       if (by === "inst") {
@@ -676,7 +681,7 @@ window.scrollTo(0, 0);
           .sort(function (a, b) { return a.localeCompare(b); });
         order.forEach(function (k) { label[k] = k; });
         order.push(UNTAGGED); label[UNTAGGED] = "Subject not clear from title";
-        if (pool.some(function (r) { return r.subjects.length > 1; }))
+        if (repeated)
           frag.appendChild(el("p", "groupnote", "Events with more than one subject are listed under each of them."));
       }
       function eff(r) { return r.end_date && r.date < today ? today : r.date; }
@@ -792,7 +797,7 @@ window.scrollTo(0, 0);
 
   // Subjects filter: every subject ticked to start; an event shows if any of its
   // subjects is ticked. Events the model gave no subject have their own tick.
-  // "All" / "None" as for Institutions.
+  // "All" / "None" / "Done" below.
   var subjBtn = $("subj-btn"), subjPanel = $("subj-panel"), subjBoxes = [];
   function subjTick(name, count, parent) {
     var lab = el("label"), cb = el("input"), txt = el("span");
@@ -826,7 +831,6 @@ window.scrollTo(0, 0);
     subjBoxes.forEach(function (p) { chosenSubj[p[0]] = on; p[1].checked = on; });
     paintSubjBtn(); render();
   }
-  $("inst-done").addEventListener("click", function () { openPanel(instBtn, instPanel, false); });
   $("subj-done").addEventListener("click", function () { openPanel(subjBtn, subjPanel, false); });
   $("subj-all").addEventListener("click", function () { setAllSubj(true); });
   $("subj-none").addEventListener("click", function () { setAllSubj(false); });
