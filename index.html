@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><!-- shared by link only: ask search engines not to list it -->
 <title>London Public Lectures</title>
+<!-- the visitor's Light/Dark choice, applied before anything is drawn (no flash) -->
+<script>try { var t = localStorage.getItem("london-lectures-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
 /* the hidden attribute always wins over a display rule (e.g. the exhibitions page hides some controls) */
 [hidden] { display: none !important; }
@@ -12,14 +14,25 @@
   --bg: #fbfaf7; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a66;
   --line: #e4e1da; --accent: #8a3b12; --accent-soft: #f6e7dc; --new: #1f6f43; --new-soft: #e1f2e8;
   --warn: #8a5a00; --warn-soft: #fbefd5; --err: #a1261b; --err-soft: #f9e0dd;
+  color-scheme: light dark;  /* the browser's own parts (date pickers, checkboxes) follow too */
 }
+/* Theme (user, 23 Dec 2026): Auto follows the device; Light / Dark (data-theme on <html>,
+   set by page.html's head script and the Auto · Light · Dark buttons) override it.
+   The dark colours appear twice - keep the two blocks the same. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #161614; --surface: #1f1f1c; --text: #ecebe6; --muted: #a3a199;
     --line: #34332f; --accent: #f0a27a; --accent-soft: #3a2619; --new: #7fd6a4; --new-soft: #183526;
     --warn: #f1c46b; --warn-soft: #3a2e14; --err: #f29a90; --err-soft: #3d1c18;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #161614; --surface: #1f1f1c; --text: #ecebe6; --muted: #a3a199;
+  --line: #34332f; --accent: #f0a27a; --accent-soft: #3a2619; --new: #7fd6a4; --new-soft: #183526;
+  --warn: #f1c46b; --warn-soft: #3a2e14; --err: #f29a90; --err-soft: #3d1c18;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -28,6 +41,11 @@ body { margin: 0; background: var(--bg); color: var(--text);
 .top { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; row-gap: 4px; margin: 0 0 16px; }
 h1 { font: 600 1.7rem/1.2 Georgia, "Times New Roman", serif; margin: 0; }
 .sub { color: var(--muted); margin: 0; }
+/* Auto · Light · Dark, at the right of the title line (wraps under it on a phone) */
+.theme { margin-left: auto; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.theme button { font: inherit; color: var(--muted); background: none; border: 0; padding: 2px 3px; cursor: pointer; }
+.theme button:hover { color: var(--accent); }
+.theme button[aria-pressed="true"] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* "Lectures · Exhibitions" under the title: links between the two sites, this one in bold */
 .sites { flex: 1 1 100%; }
 .sites:empty { display: none; }
@@ -260,7 +278,12 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 1079 events · updated Wed 23 Dec 2026, 11:27</p>
+    <p class="sub">Public talks and events, many of them free · 1079 events · updated Wed 23 Dec 2026, 12:37</p>
+    <div class="theme" id="theme" role="group" aria-label="Colour theme">
+      <button type="button" data-theme="auto" title="Follow this device's setting">Auto</button> ·
+      <button type="button" data-theme="light">Light</button> ·
+      <button type="button" data-theme="dark">Dark</button>
+    </div>
     <nav class="sites" aria-label="Our pages">Our sister site: <a href="https://jsamani.github.io/london-exhibitions/">London Exhibitions</a></nav>
   </header>
   <details class="about" id="about">
@@ -574,6 +597,23 @@ window.scrollTo(0, 0);
     return node.tagName === "TR" ? top + head.offsetHeight : top;  // a month row sits under its section's heading
   }
 
+  // Theme: Auto (the device's setting) / Light / Dark, remembered in this browser -
+  // both sites share it (same address). page.html's head script applies it on load.
+  var THEME_STORE = "london-lectures-theme", themeBox = $("theme");
+  function paintTheme() {
+    var t = document.documentElement.dataset.theme || "auto";
+    themeBox.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.theme === t)); });
+  }
+  themeBox.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.theme;
+      if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+      try { if (t === "auto") localStorage.removeItem(THEME_STORE); else localStorage.setItem(THEME_STORE, t); } catch (e) {}
+      paintTheme();
+    });
+  });
+  paintTheme();
+
   // Compact view: one line per event; remembered in this browser.
   var COMPACT_STORE = "london-lectures-compact", compact = $("compact");
   try { compact.checked = localStorage.getItem(COMPACT_STORE) === "1"; } catch (e) {}
@@ -657,7 +697,8 @@ window.scrollTo(0, 0);
     return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
   }
   var today = iso(new Date());
-  var lastDay = rows.reduce(function (m, r) { return r._last > m ? r._last : m; }, today);
+  // (a placeholder closing date - David Bowie Centre's "1 Jan 2029" - doesn't stretch it: its opening day counts)
+  var lastDay = rows.reduce(function (m, r) { var x = r.open_ended ? r.date : r._last; return x > m ? x : m; }, today);
   var firstDay = rows.reduce(function (m, r) { return r.date < m ? r.date : m; }, today);
   [from, to].forEach(function (i) { i.min = firstDay; i.max = lastDay; });
   function resetRange() { from.value = today; to.value = lastDay; setWhen(null); }
