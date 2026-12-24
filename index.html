@@ -233,6 +233,19 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
   font-size: 1.05rem; line-height: 1; color: var(--muted); vertical-align: -1px; }
 .heart:hover { color: var(--accent); }
 .heart[aria-pressed="true"] { color: var(--accent); }
+.dismiss { background: none; border: 0; padding: 0 4px; cursor: pointer; font: inherit; font-size: .85rem;
+  line-height: 1; color: var(--muted); vertical-align: 0; opacity: .7; }
+.dismiss:hover { color: var(--accent); opacity: 1; }
+.dismiss[aria-pressed="true"] { color: var(--accent); opacity: 1; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 5; max-width: 90vw;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.2); padding: 10px 14px; font-size: .9rem;
+  display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+.toast[hidden] { display: none; }
+.toast .tt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.toast button { flex: none; }
+.toast button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent);
+  cursor: pointer; text-decoration: underline; }
 @media (max-width: 720px) {
   .controls .chiprow { gap: 2px; }
   .controls .chiprow .chip { padding: 2px 4px; }  /* the three Price chips fit a 360px-wide phone */
@@ -269,6 +282,7 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
      It sits top right over the locked section title, which keeps room for it. */
   tr.section th { padding-right: 100px; }
   .heart { font-size: 1.3rem; padding: 6px 10px; margin: -6px -6px -6px 0; }  /* bigger tap target */
+  .dismiss { font-size: 1.05rem; padding: 6px 10px; margin: -6px -6px -6px 6px; }  /* apart from the heart */
   .totop.show { display: block; position: fixed; right: 16px; top: 8px; z-index: 3;
     font: 600 .9rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--accent);
     background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
@@ -279,7 +293,7 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
 <div class="wrap">
   <header class="top">
     <h1>London Public Lectures</h1>
-    <p class="sub">Public talks and events, many of them free · 1203 events · updated Thu 24 Dec 2026, 00:05</p>
+    <p class="sub">Public talks and events, many of them free · 1203 events · updated Thu 24 Dec 2026, 10:48</p>
     <div class="theme" id="theme" role="group" aria-label="Colour theme">
       <button type="button" data-theme="auto" title="Follow this device's setting">Auto</button> ·
       <button type="button" data-theme="light">Light</button> ·
@@ -317,8 +331,9 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
   <li>Search matches titles, venues, institutions and subjects.</li>
   <li>By default only events for a general audience are shown. Use the 'Audience' box to add more
     specialised events.</li>
-  <li>Click &#9825; to save an event; tick 'Saved only' to see your saves. They're kept in this browser
-    only, and iPhones may clear them after a week without a visit.</li>
+  <li>Click &#9825; to save an event; tick 'Saved only' to see your saves. Click &#10005; if you're not
+    interested: the event disappears (tick 'Show dismissed events' to see it again). Both are kept in this
+    browser only, and iPhones may clear them after a week without a visit.</li>
 </ul>
 
 <h2>What's hidden</h2>
@@ -345,7 +360,7 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
   <summary><span class="ftitle">Search &amp; Filters</span><span class="fsum" id="fsum"></span></summary>
   <div class="controls">
     <div class="searchrow">
-      <input type="search" id="q" placeholder="Search titles, venues, institutions…" aria-label="Search">
+      <input autocomplete="off" type="search" id="q" placeholder="Search titles, venues, institutions…" aria-label="Search">
       <span class="count" id="count"></span>
     </div>
     <!-- "Filters": the three drop-downs (Subjects, Audience, Institutions), each
@@ -411,8 +426,8 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
         <button type="button" class="chip" data-when="closing" aria-pressed="false" title="Open now and closing in the next 30 days" hidden>Closing soon</button>
       </div>
       <span class="range">
-        <label>From <input type="date" id="from" aria-label="From date"></label>
-        <label>To <input type="date" id="to" aria-label="To date"></label>
+        <label>From <input autocomplete="off" type="date" id="from" aria-label="From date"></label>
+        <label>To <input autocomplete="off" type="date" id="to" aria-label="To date"></label>
         <button type="button" id="reset" title="Back to today → last event">Reset</button>
       </span>
     </fieldset>
@@ -425,16 +440,18 @@ td.title .relitem a, td.title .note.partof a { color: inherit; font-weight: norm
     </fieldset>
     </div>
     <span class="toggles">
-      <label class="toggle" title="Added since the previous update"><input type="checkbox" id="newonly"> New only <span class="muted" id="new-n"></span></label>
-      <label class="toggle" title="Events you've saved with the heart (kept in this browser only)"><input type="checkbox" id="savedonly"> Saved only <span class="muted" id="saved-n"></span></label>
-      <label class="toggle" id="showmulti-lab"><input type="checkbox" id="showmulti" checked> Show multi-day events <span class="muted" id="multi-n"></span></label>
-      <label class="toggle" title="Services, socials, open days and similar - see About"><input type="checkbox" id="showhidden"> Show hidden events <span class="muted" id="hidden-n"></span></label>
-      <label class="toggle" title="One line per event; hover over an event for its venue, format and price (remembered in this browser)"><input type="checkbox" id="compact"> Compact view</label>
+      <label class="toggle" title="Added since the previous update"><input autocomplete="off" type="checkbox" id="newonly"> New only <span class="muted" id="new-n"></span></label>
+      <label class="toggle" title="Events you've saved with the heart (kept in this browser only)"><input autocomplete="off" type="checkbox" id="savedonly"> Saved only <span class="muted" id="saved-n"></span></label>
+      <label class="toggle" id="showmulti-lab"><input autocomplete="off" type="checkbox" id="showmulti" checked> Show multi-day events <span class="muted" id="multi-n"></span></label>
+      <label class="toggle" title="Services, socials, open days and similar - see About"><input autocomplete="off" type="checkbox" id="showhidden"> Show hidden events <span class="muted" id="hidden-n"></span></label>
+      <label class="toggle" title="Events you've dismissed with the ✕ (kept in this browser only)"><input autocomplete="off" type="checkbox" id="showdismissed"> Show dismissed events <span class="muted" id="dismissed-n"></span></label>
+      <label class="toggle" title="One line per event; hover over an event for its venue, format and price (remembered in this browser)"><input autocomplete="off" type="checkbox" id="compact"> Compact view</label>
     </span>
   </div>
   </details>
   <!-- One table per section; each section's title + column headings stay in view while its rows scroll. -->
   <div id="sections"></div>
+  <div class="toast" id="toast" role="status" hidden></div>
   <div class="empty" id="empty" hidden>No events match.</div>
 </div>
 <button type="button" class="totop" id="totop" aria-label="Back to the filters">&uarr; Filters</button>
@@ -547,6 +564,25 @@ window.scrollTo(0, 0);
   function storeSaved() { try { localStorage.setItem(SAVE_STORE, JSON.stringify(saved)); } catch (e) {} }
   var savedOnly = $("savedonly");
   function savedCount() { return rows.filter(function (r) { return saved[r.save_key]; }).length; }
+  // Dismissed ("not interested", user 24 Dec 2026): the ✕ beside the heart.
+  // Same keys and pruning as saves; shared by both sites. "Show dismissed
+  // events" adds them back faded, like "Show hidden events".
+  var DISMISS_STORE = "london-lectures-dismissed", dismissed = {};
+  try { dismissed = JSON.parse(localStorage.getItem(DISMISS_STORE) || "{}") || {}; } catch (e) { dismissed = {}; }
+  function storeDismissed() { try { localStorage.setItem(DISMISS_STORE, JSON.stringify(dismissed)); } catch (e) {} }
+  var showDismissed = $("showdismissed");
+  function keepUntil(r) { return r.repeat.length ? "9999-12-31" : r._last; }  // a repeating one: until undone
+  // "Dismissed <title> · Undo" at the bottom for a few seconds, for mis-taps.
+  var toast = $("toast"), toastTimer = 0;
+  function showUndo(r, undo) {
+    toast.textContent = "";
+    toast.appendChild(el("span", "tt", "Dismissed \u201c" + r.title + "\u201d"));  // cut short ("…") if long; Undo stays
+    toast.appendChild(el("span", "muted", "\u00b7"));
+    var ub = el("button", "", "Undo"); ub.type = "button";
+    ub.addEventListener("click", function () { undo(); toast.hidden = true; });
+    toast.appendChild(ub); toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.hidden = true; }, 7000);
+  }
 
   // Group by: None (multi-day section, then one-day events by month) or one
   // section per Subject / Audience / Institution, each in date order. Chips, one
@@ -568,7 +604,7 @@ window.scrollTo(0, 0);
   // finished with can be folded away while scrolling. Folds are a scrolling aid
   // for this visit only: never stored, and cleared when Group by changes
   // (lasting choices belong in the filters). Folded events still count in "x of y".
-  var folded = {}, nFolded = 0;
+  var folded = {}, nFolded = 0, nDismissed = 0;
   // The note "Events with more than one subject are listed under each of them."
   // under Group by Subject is switched off (user, 19 Dec 2026: intuitive without
   // it); set to true to bring it back.
@@ -705,6 +741,8 @@ window.scrollTo(0, 0);
   function resetRange() { from.value = today; to.value = lastDay; setWhen(null); }
   Object.keys(saved).forEach(function (k) { if (!(saved[k] >= today)) delete saved[k]; });
   storeSaved();
+  Object.keys(dismissed).forEach(function (k) { if (!(dismissed[k] >= today)) delete dismissed[k]; });
+  storeDismissed();
 
   // Date shortcuts: set From/To (Next 7 days, Next 30 days). "This &
   // next weekend" also keeps only events on a Saturday or Sunday in range.
@@ -892,7 +930,7 @@ window.scrollTo(0, 0);
     var multi = [], single = [], choice = [], facet = {}, instFacet = {};
     // Counts beside the checkboxes: how many events would show with that box ticked,
     // given every other filter - e.g. "New only (5)" = new events among the rest.
-    var boxN = { "new": 0, saved: 0, multi: 0, hidden: 0 };
+    var boxN = { "new": 0, saved: 0, multi: 0, hidden: 0, dismissed: 0 };
     var ok;  // this event's result for each filter with a count (set per event below)
     function passes(except) { for (var k in ok) if (k !== except && !ok[k]) return false; return true; }
     rows.forEach(function (r) {
@@ -919,7 +957,8 @@ window.scrollTo(0, 0);
         "new": !onlyNew || !!r.new,
         saved: !savedOnly.checked || !!saved[r.save_key],
         multi: showMulti.checked || !(r.end_date || r._rep) || r._choice,  // the box leaves "Choice of dates" alone
-        hidden: !r.hidden || showHidden.checked
+        hidden: !r.hidden || showHidden.checked,
+        dismissed: !dismissed[r.save_key] || showDismissed.checked
       };
       if (passes("inst")) instFacet[r.inst_id] = (instFacet[r.inst_id] || 0) + 1;
       if (passes("aud")) audFacet[r.audience] = (audFacet[r.audience] || 0) + 1;
@@ -932,10 +971,12 @@ window.scrollTo(0, 0);
       if (saved[r.save_key] && passes("saved")) boxN.saved++;
       if ((r.end_date || r._rep) && !r._choice && passes("multi")) boxN.multi++;
       if (r.hidden && passes("hidden")) boxN.hidden++;
+      if (dismissed[r.save_key] && passes("dismissed")) boxN.dismissed++;
       if (passes()) (r._choice ? choice : r.end_date || r._rep ? multi : single).push(r);
     });
     $("new-n").textContent = "(" + boxN["new"] + ")"; $("saved-n").textContent = "(" + boxN.saved + ")";
     $("multi-n").textContent = "(" + boxN.multi + ")"; $("hidden-n").textContent = "(" + boxN.hidden + ")";
+    $("dismissed-n").textContent = "(" + boxN.dismissed + ")"; nDismissed = boxN.dismissed;
     // Two sections: multi-day events first (no month headings - a run can
     // span many months), then one-day events grouped by month.
     // Compact view drops Venue, Format and Price (they go in the row's hover text),
@@ -1079,7 +1120,7 @@ window.scrollTo(0, 0);
     function addRow(r) {
       if (!secOpen || !monthOpen) { shown++; return; }  // folded away, but still counted
       var dt = d(r.date);
-      var tr = el("tr", r.hidden ? "ev hid" : "ev");
+      var tr = el("tr", r.hidden || dismissed[r.save_key] ? "ev hid" : "ev");
       var dc = el("td", "date");
       // compact view, and the normal view with P.shortDates (exhibitions): one short
       // line (see compactRange); otherwise the two-line weekday dates below.
@@ -1127,21 +1168,35 @@ window.scrollTo(0, 0);
       var rel = relatedOf(r);
       if (small && rel.length) line.appendChild(el("span", "tag", "+ " + relatedLead(rel).replace(" related", "")));
       if (r.new) line.appendChild(el("span", "badge", "NEW"));
-      var hb = el("button", "heart"); hb.type = "button";
-      function paintHeart() {
+      // Heart and ✕ never both apply (user, 24 Dec 2026): a saved event has no ✕
+      // (unsave first), a dismissed one no heart - just a ✓ to bring it back.
+      var isDis = !!dismissed[r.save_key];
+      if (!isDis) {
+        var hb = el("button", "heart"); hb.type = "button";
         var on = !!saved[r.save_key];
-        hb.textContent = on ? "♥" : "♡";  // filled / outline heart
+        hb.textContent = on ? "\u2665" : "\u2661";  // filled / outline heart
         hb.setAttribute("aria-pressed", String(on));
         hb.title = on ? "Saved - click to unsave" : "Save this event (kept in this browser)";
         hb.setAttribute("aria-label", (on ? "Unsave " : "Save ") + r.title);
+        hb.addEventListener("click", function () {
+          // kept until the event's last day (a repeating one: until unsaved)
+          if (saved[r.save_key]) delete saved[r.save_key]; else saved[r.save_key] = keepUntil(r);
+          storeSaved(); render();  // redraws the row (✕ shown or not) and the "Saved only (N)" count
+        });
+        line.appendChild(hb);
       }
-      paintHeart();
-      hb.addEventListener("click", function () {
-        // kept until the event's last day (a repeating one: until unsaved)
-        if (saved[r.save_key]) delete saved[r.save_key]; else saved[r.save_key] = r.repeat.length ? "9999-12-31" : r._last;
-        storeSaved(); paintHeart(); render();  // updates the "Saved only (N)" count too
-      });
-      line.appendChild(hb);
+      if (!saved[r.save_key]) {
+        var xb = el("button", "dismiss", isDis ? "\u2713" : "\u2715"); xb.type = "button";
+        xb.setAttribute("aria-pressed", String(isDis));
+        xb.title = isDis ? "Dismissed - click to bring it back" : "Not interested - hide this event (kept in this browser)";
+        xb.setAttribute("aria-label", (isDis ? "Bring back " : "Dismiss ") + r.title);
+        xb.addEventListener("click", function () {
+          if (dismissed[r.save_key]) { delete dismissed[r.save_key]; storeDismissed(); render(); return; }
+          dismissed[r.save_key] = keepUntil(r); storeDismissed(); render();
+          showUndo(r, function () { delete dismissed[r.save_key]; storeDismissed(); render(); });
+        });
+        line.appendChild(xb);
+      }
       if (!small && r.note) tt.appendChild(el("span", "note", r.note));
       if (!small) ext.forEach(function (g) {  // "Also: members' early morning views on Sat 9, 16 and 23 Jan"
         var s = el("span", "note extras", extrasLead(g));
@@ -1174,6 +1229,7 @@ window.scrollTo(0, 0);
       }
       if (!small && r.subjects.length) tt.appendChild(el("span", "subjline", r.subjects.join(" \u00b7 ")));
       if (!small && r.hidden) tt.appendChild(el("span", "why", "Hidden: " + r.hidden));
+      if (!small && isDis) tt.appendChild(el("span", "why", "Dismissed by you - click \u2713 to bring it back"));
       tr.appendChild(tt);
       var it = el("td", "instc"), is = el("span", "inst", r.inst_short); is.title = r.institution;
       it.appendChild(is); tr.appendChild(it);
@@ -1181,7 +1237,8 @@ window.scrollTo(0, 0);
         tr.title = [r.title, r._rep && "Next: " + dayFmt.format(dt), r.end_date && fullRange(r) + (P.whenLine && exWhen(r) ? " (" + exWhen(r) + ")" : ""), r.note, extrasText(r),
                     rel.length && "Also: " + relatedLead(rel) + rel.map(function (x) { return "\n  " + relatedWhen(x) + " \u00b7 " + x.title; }).join(""),
                     r.part_of && "Part of the exhibition " + r.part_of, r.venue && "Venue: " + r.venue, r.mode && "Format: " + r.mode, r.free && "Price: " + r.free,
-                    r.subjects.length && "Subjects: " + r.subjects.join(", "), r.hidden && "Hidden: " + r.hidden]
+                    r.subjects.length && "Subjects: " + r.subjects.join(", "), r.hidden && "Hidden: " + r.hidden,
+                    isDis && "Dismissed by you - click \u2713 to bring it back"]
           .filter(Boolean).join("\n");
       } else {
         if (HAS["c-venue"]) tr.appendChild(el("td", "where muted", r.venue));
@@ -1248,8 +1305,10 @@ window.scrollTo(0, 0);
     if (savedOnly.checked) parts.push("Saved only");
     if (!showMulti.checked) parts.push("No multi-day");
     if (showHidden.checked) parts.push("Showing hidden");
+    if (showDismissed.checked) parts.push("Showing dismissed");
     if (nFolded) parts.push(nFolded + (nFolded === 1 ? " section folded" : " sections folded"));
     if (groupBy !== "none") parts.push("Grouped by " + groupChips.filter(function (c) { return c.dataset.group === groupBy; })[0].textContent);
+    if (nDismissed && !showDismissed.checked) parts.push(nDismissed + " dismissed");  // last, next to the count
     fsum.textContent = ": " + (parts.length ? parts.join(" · ") : "default choices") + " · " + $("count").textContent;
   }
 
@@ -1365,7 +1424,7 @@ window.scrollTo(0, 0);
     panels.forEach(function (p) { if (!p[1].hidden) { openPanel(p[0], p[1], false); p[0].focus(); } });
   });
 
-  [q, newonly, savedOnly, showMulti, showHidden, compact].forEach(function (c) { if (c) c.addEventListener("input", render); });
+  [q, newonly, savedOnly, showMulti, showHidden, showDismissed, compact].forEach(function (c) { if (c) c.addEventListener("input", render); });
   [from, to].forEach(function (c) { c.addEventListener("input", function () { setWhen(null); render(); }); });
   $("reset").addEventListener("click", function () { resetRange(); render(); });
   render();
